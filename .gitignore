@@ -1,0 +1,19 @@
+# Python / OS artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.venv/
+venv/
+
+# Downloaded corpora, indexes, model caches & large run/trace outputs
+data/
+runs/
+pairs/23-search-r1/runs/
+pairs/23-search-r1/traces/
+pairs/23-search-r1/cache/
+*.pt
+*.bin
+*.safetensors

@@ -1,0 +1,2569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Search-R1 · M2 IR 2 Seminar (Paper #23)</title>
+  <style>
+    :root {
+      /* Academic Journal / Conference Morandi Palette */
+      --desk: #e7e3da;
+      --paper: #f7f5f0;
+      --surface: #fcfbf8;
+      --linen: #efece5;
+      --rule: #d6cfc3;
+      --rule-strong: #9c9488;
+
+      --ink: #1e2328;
+      --ink-2: #4c555e;
+      --ink-3: #727a82;
+
+      /* Semantic Morandi Accents (flat, muted, zero neon) */
+      --slate: #3d5a6c;
+      --slate-soft: #e6eef2;
+      --slate-mid: #6b8899;
+
+      --sage: #496e55;
+      --sage-soft: #e7f0ea;
+
+      --terra: #a45a49;
+      --terra-soft: #f5e9e6;
+
+      --taupe: #7d6f63;
+      --taupe-soft: #eee9e1;
+
+      --serif: "Source Serif 4", "Iowan Old Style", "New York", "Palatino Linotype", Georgia, serif;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+      --mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+
+      --slide-w: 1280px;
+      --slide-h: 720px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--desk);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow: hidden;
+    }
+
+    /* Viewport-fitted 16:9 Stage */
+    #viewport {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    #deck {
+      position: relative;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      background: var(--paper);
+      box-shadow: 0 20px 60px rgba(30, 35, 40, 0.16), 0 1px 4px rgba(30, 35, 40, 0.08);
+      transform-origin: center center;
+      overflow: hidden;
+    }
+
+    /* Subtle top progress hairline */
+    #progress-bar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      height: 4px;
+      width: 0%;
+      background: var(--slate);
+      z-index: 30;
+      transition: width 260ms ease;
+    }
+
+    /* Base Slide Frame */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      padding: 42px 58px 46px;
+      display: flex;
+      flex-direction: column;
+      background: var(--paper);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 5;
+    }
+
+    /* Running Academic Header */
+    .slide-header {
+      flex: 0 0 auto;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid var(--rule);
+      margin-bottom: 24px;
+    }
+
+    .eyebrow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .badge-req {
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 3px;
+      background: var(--taupe-soft);
+      color: var(--taupe);
+      border: 1px solid var(--rule);
+    }
+
+    .slide-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 36px;
+      font-weight: 600;
+      line-height: 1.16;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .slide-subtitle {
+      margin: 6px 0 0;
+      font-size: 18px;
+      color: var(--ink-2);
+      line-height: 1.35;
+    }
+
+    /* Slide Body fills remaining vertical height cleanly */
+    .slide-body {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 20px;
+      min-height: 0;
+    }
+
+    /* Minimal Academic Footer */
+    .slide-footer {
+      flex: 0 0 auto;
+      margin-top: 16px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      color: var(--ink-3);
+    }
+
+    .slide-footer .cite {
+      font-family: var(--sans);
+    }
+
+    .slide-footer .pagenum {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    /* Typography & Layout Utilities */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .grid-2-wide-left {
+      display: grid;
+      grid-template-columns: 1.18fr 0.82fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .grid-2-wide-right {
+      display: grid;
+      grid-template-columns: 0.84fr 1.16fr;
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+
+    .grid-2x2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .panel-top {
+      justify-content: flex-start;
+    }
+
+    .panel-linen {
+      background: var(--linen);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 20px 24px;
+    }
+
+    .panel-slate {
+      background: var(--slate-soft);
+      border: 1px solid #c3d4dd;
+      border-left: 4px solid var(--slate);
+      border-radius: 6px;
+      padding: 18px 22px;
+    }
+
+    .panel-sage {
+      background: var(--sage-soft);
+      border: 1px solid #c3d8c9;
+      border-left: 4px solid var(--sage);
+      border-radius: 6px;
+      padding: 18px 22px;
+    }
+
+    .panel-terra {
+      background: var(--terra-soft);
+      border: 1px solid #e0c3bc;
+      border-left: 4px solid var(--terra);
+      border-radius: 6px;
+      padding: 18px 22px;
+    }
+
+    .panel-taupe {
+      background: var(--taupe-soft);
+      border: 1px solid #d7cfc4;
+      border-left: 4px solid var(--taupe);
+      border-radius: 6px;
+      padding: 18px 22px;
+    }
+
+    .panel-title {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-kicker {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--slate);
+      margin-bottom: 6px;
+    }
+
+    p {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.48;
+      color: var(--ink);
+    }
+
+    .muted { color: var(--ink-2); }
+    .small { font-size: 16px; line-height: 1.42; }
+
+    ul.clean-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    ul.clean-list li {
+      position: relative;
+      padding-left: 20px;
+      font-size: 19px;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    ul.clean-list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--slate);
+    }
+
+    ul.clean-list.sage-dots li::before { background: var(--sage); }
+    ul.clean-list.terra-dots li::before { background: var(--terra); }
+    ul.clean-list.taupe-dots li::before { background: var(--taupe); }
+
+    code, .mono {
+      font-family: var(--mono);
+      font-size: 0.88em;
+    }
+
+    .tag-pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 14.5px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 4px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .tag-slate { background: var(--slate-soft); color: var(--slate); border-color: #c3d4dd; }
+    .tag-sage  { background: var(--sage-soft); color: var(--sage); border-color: #c2d7c8; }
+    .tag-terra { background: var(--terra-soft); color: var(--terra); border-color: #e0c3bc; }
+    .tag-taupe { background: var(--taupe-soft); color: var(--taupe); border-color: #d6cec3; }
+
+    /* Academic Booktabs Table */
+    table.booktabs {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 17px;
+      font-variant-numeric: tabular-nums;
+      background: var(--surface);
+    }
+
+    table.booktabs thead tr {
+      border-top: 2px solid var(--ink);
+      border-bottom: 1.25px solid var(--ink);
+      background: var(--linen);
+    }
+
+    table.booktabs th {
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-size: 15.5px;
+    }
+
+    table.booktabs th.num, table.booktabs td.num {
+      text-align: right;
+    }
+
+    table.booktabs td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #e4dfd6;
+      color: var(--ink);
+      vertical-align: middle;
+    }
+
+    table.booktabs tbody tr:last-child td {
+      border-bottom: 2px solid var(--ink);
+    }
+
+    table.booktabs tr.row-highlight td {
+      background: var(--slate-soft);
+      font-weight: 600;
+    }
+
+    table.booktabs tr.row-neg td {
+      background: var(--terra-soft);
+    }
+
+    .sig-pos { color: var(--sage); font-weight: 700; }
+    .sig-neg { color: var(--terra); font-weight: 700; }
+    .ns-val  { color: var(--ink-2); }
+
+    /* Formula Block */
+    .formula-box {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--slate);
+      border-radius: 4px;
+      padding: 14px 20px;
+      font-family: var(--serif);
+      font-size: 22px;
+      text-align: center;
+      color: var(--ink);
+    }
+
+    /* Horizontal Bar Charts (Restrained Animation Ready) */
+    .bar-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 200px 1fr 78px;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .bar-label {
+      font-size: 16.5px;
+      font-weight: 500;
+      color: var(--ink);
+      text-align: right;
+    }
+
+    .bar-track {
+      height: 26px;
+      background: var(--linen);
+      border-radius: 3px;
+      overflow: hidden;
+      position: relative;
+      border: 1px solid #e0dad0;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: var(--target-w);
+      background: var(--taupe);
+      border-radius: 2px;
+      transition: width 680ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill.slate { background: var(--slate); }
+    .bar-fill.sage  { background: var(--sage); }
+    .bar-fill.terra { background: var(--terra); }
+    .bar-fill.slate-mid { background: var(--slate-mid); }
+
+    .bar-val {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Animated states: bars grow smoothly when slide activates */
+    .slide.anim-bars:not(.active) .bar-fill {
+      width: 0% !important;
+      transition: none;
+    }
+
+    /* Step-Reveal Mechanism (Restrained, Comprehension-Driven) */
+    [data-step] {
+      opacity: 0.16;
+      transform: translateY(6px);
+      transition: opacity 280ms ease, transform 280ms ease, border-color 280ms ease, background-color 280ms ease;
+    }
+
+    [data-step].is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Slide 5 Cycle Step Highlight */
+    .cycle-node {
+      background: var(--surface);
+      border: 1.5px solid var(--rule);
+      border-radius: 6px;
+      padding: 18px 16px;
+      text-align: center;
+      transition: all 260ms ease;
+    }
+
+    .cycle-node.is-current {
+      border-color: var(--slate);
+      background: var(--slate-soft);
+      transform: translateY(-3px);
+    }
+
+    .cycle-node.is-current.node-env {
+      border-color: var(--taupe);
+      background: var(--taupe-soft);
+    }
+
+    .cycle-node.is-current.node-ans {
+      border-color: var(--sage);
+      background: var(--sage-soft);
+    }
+
+    /* Slide 7 Token Masking Toggle Animation */
+    .tok-strip {
+      display: flex;
+      align-items: stretch;
+      gap: 10px;
+      padding: 18px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+    }
+
+    .tok-block {
+      flex: 1;
+      border-radius: 5px;
+      padding: 14px 12px;
+      border: 1.5px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      transition: all 380ms ease;
+    }
+
+    .tok-block.tok-model {
+      background: var(--surface);
+      border-color: var(--slate-mid);
+    }
+
+    .tok-block.tok-env {
+      flex: 1.45;
+      background: var(--taupe-soft);
+      border-color: var(--taupe);
+    }
+
+    .slide[data-mask-on="true"] .tok-block.tok-model {
+      background: var(--slate-soft);
+      border-color: var(--slate);
+      border-width: 2px;
+    }
+
+    .slide[data-mask-on="true"] .tok-block.tok-env {
+      background: #eceae4;
+      border-style: dashed;
+      border-color: #b7afa4;
+      opacity: 0.56;
+    }
+
+    .slide[data-mask-on="true"] .tok-block.tok-env .tok-text {
+      text-decoration: line-through;
+      text-decoration-color: var(--terra);
+    }
+
+    .mask-badge {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 3px;
+      align-self: flex-start;
+    }
+
+    /* Slide 11 CI Error Bar Chart */
+    .ci-bar-anim {
+      transition: transform 640ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+      transform-origin: var(--zero-x, 260px) center;
+    }
+
+    .slide.anim-ci:not(.active) .ci-bar-anim {
+      transform: scaleX(0);
+      opacity: 0;
+      transition: none;
+    }
+
+    /* Cover Slide Specifics */
+    .slide-cover {
+      padding: 64px 76px 52px;
+      justify-content: space-between;
+    }
+
+    .cover-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 18px;
+      border-bottom: 1.5px solid var(--rule);
+      font-family: var(--mono);
+      font-size: 14px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--slate);
+    }
+
+    .cover-main {
+      margin: auto 0;
+      max-width: 1060px;
+    }
+
+    .cover-title {
+      font-family: var(--serif);
+      font-size: 54px;
+      font-weight: 700;
+      line-height: 1.12;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin: 0 0 20px;
+    }
+
+    .cover-title .accent {
+      color: var(--slate);
+    }
+
+    .cover-authors {
+      font-size: 21px;
+      color: var(--ink-2);
+      margin: 0 0 28px;
+      line-height: 1.45;
+    }
+
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      padding-top: 22px;
+      border-top: 1px solid var(--rule);
+    }
+
+    .cover-meta-item .k {
+      font-family: var(--mono);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+      color: var(--ink-3);
+      margin-bottom: 4px;
+    }
+
+    .cover-meta-item .v {
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    /* Outline Slide Specifics */
+    .outline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .outline-item {
+      display: grid;
+      grid-template-columns: 68px 286px 1fr 126px;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 24px;
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-left: 4px solid var(--slate);
+      border-radius: 5px;
+    }
+
+    .outline-item.sec-4 { border-left-color: var(--terra); }
+    .outline-item.sec-5 { border-left-color: var(--sage); }
+
+    .outline-num {
+      font-family: var(--serif);
+      font-size: 30px;
+      font-weight: 700;
+      color: var(--slate);
+    }
+
+    .outline-item.sec-4 .outline-num { color: var(--terra); }
+    .outline-item.sec-5 .outline-num { color: var(--sage); }
+
+    .outline-sec {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .outline-desc {
+      font-size: 17.5px;
+      color: var(--ink-2);
+    }
+
+    .outline-time {
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--ink-3);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    /* KPI Strip */
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+      padding: 16px 20px;
+    }
+
+    .kpi-card .kpi-num {
+      font-family: var(--serif);
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--slate);
+      margin-bottom: 4px;
+    }
+
+    .kpi-card.sage .kpi-num { color: var(--sage); }
+    .kpi-card.terra .kpi-num { color: var(--terra); }
+
+    .kpi-card .kpi-lbl {
+      font-size: 15px;
+      color: var(--ink-2);
+      line-height: 1.35;
+    }
+
+    /* Pipeline Diagram Boxes */
+    .pipe-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .pipe-box {
+      flex: 1;
+      padding: 12px 14px;
+      border-radius: 5px;
+      border: 1px solid var(--rule-strong);
+      background: var(--surface);
+      text-align: center;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .pipe-box.accent-slate {
+      background: var(--slate-soft);
+      border-color: var(--slate);
+      color: var(--slate);
+    }
+
+    .pipe-box.accent-taupe {
+      background: var(--taupe-soft);
+      border-color: var(--taupe);
+      color: var(--taupe);
+    }
+
+    .pipe-arrow {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--ink-3);
+      flex: 0 0 auto;
+    }
+
+    /* Stacked Win/Tie/Loss Bars */
+    .wtl-row {
+      display: grid;
+      grid-template-columns: 108px 1fr 122px;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .wtl-track {
+      height: 28px;
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--rule);
+    }
+
+    .wtl-seg {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .wtl-win  { background: var(--sage); }
+    .wtl-tie  { background: #b8b2a6; color: var(--ink); }
+    .wtl-loss { background: var(--terra); }
+
+    /* Controls & Speaker Notes Drawer (Screen Only) */
+    #controls {
+      position: fixed;
+      right: 18px;
+      bottom: 14px;
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(252, 251, 248, 0.94);
+      border: 1px solid var(--rule);
+      border-radius: 999px;
+      padding: 5px 12px;
+      box-shadow: 0 4px 16px rgba(30, 35, 40, 0.12);
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+
+    #controls button {
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    #controls button:hover {
+      background: var(--linen);
+    }
+
+    #notes-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 58px;
+      transform: translateX(-50%);
+      width: min(920px, 92vw);
+      max-height: 210px;
+      overflow-y: auto;
+      background: rgba(30, 35, 40, 0.95);
+      color: #f3f1ec;
+      border-radius: 8px;
+      padding: 16px 22px;
+      z-index: 70;
+      display: none;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+    }
+
+    #notes-panel.open { display: block; }
+
+    #notes-panel h3 {
+      margin: 0 0 6px;
+      font-family: var(--mono);
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #a9c5d3;
+    }
+
+    #notes-copy {
+      font-size: 16px;
+      line-height: 1.5;
+      color: #f3f1ec;
+    }
+
+    /* Overview Grid Mode ('O' key) */
+    body.overview-mode {
+      overflow: auto;
+      background: var(--desk);
+    }
+
+    body.overview-mode #viewport {
+      position: static;
+      display: block;
+      padding: 28px;
+    }
+
+    body.overview-mode #deck {
+      width: 100%;
+      height: auto;
+      transform: none !important;
+      background: transparent;
+      box-shadow: none;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 20px;
+      overflow: visible;
+    }
+
+    body.overview-mode #progress-bar { display: none; }
+
+    body.overview-mode .slide {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 16 / 9;
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      padding: 18px 22px;
+      border: 2px solid var(--rule);
+      border-radius: 6px;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    body.overview-mode .slide.active {
+      border-color: var(--slate);
+      box-shadow: 0 0 0 3px rgba(61, 90, 108, 0.22);
+    }
+
+    body.overview-mode .slide * {
+      zoom: 0.34;
+    }
+
+    body.overview-mode [data-step] {
+      opacity: 1 !important;
+      transform: none !important;
+    }
+
+    /* Crisp 16:9 Print / slides.pdf Export */
+    @page {
+      size: 1280px 720px;
+      margin: 0;
+    }
+
+    @media print {
+      html, body {
+        width: 1280px;
+        height: auto;
+        background: var(--paper);
+        overflow: visible;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      #viewport {
+        position: static;
+        display: block;
+        overflow: visible;
+      }
+
+      #deck {
+        width: 1280px;
+        height: auto;
+        transform: none !important;
+        box-shadow: none;
+        overflow: visible;
+      }
+
+      #controls, #notes-panel, #progress-bar {
+        display: none !important;
+      }
+
+      .slide {
+        position: relative !important;
+        inset: auto !important;
+        width: 1280px !important;
+        height: 720px !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+        pointer-events: auto !important;
+        page-break-after: always;
+        break-after: page;
+        break-inside: avoid;
+      }
+
+      .slide:last-of-type {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      /* Ensure all stepped/animated visuals print in full final visible state */
+      [data-step] {
+        opacity: 1 !important;
+        transform: none !important;
+      }
+
+      .slide.anim-bars:not(.active) .bar-fill,
+      .slide.anim-bars .bar-fill,
+      .bar-fill {
+        width: var(--target-w) !important;
+        transition: none !important;
+      }
+
+      .slide.anim-ci:not(.active) .ci-bar-anim,
+      .ci-bar-anim {
+        transform: scaleX(1) !important;
+        opacity: 1 !important;
+        transition: none !important;
+      }
+
+      #mask-status-label {
+        display: none !important;
+      }
+
+      .slide[data-mask-print="true"] .tok-block.tok-model {
+        background: var(--slate-soft) !important;
+        border-color: var(--slate) !important;
+        border-width: 2px !important;
+      }
+
+      .slide[data-mask-print="true"] .tok-block.tok-env {
+        background: #eceae4 !important;
+        border-style: dashed !important;
+        border-color: #b7afa4 !important;
+        opacity: 0.62 !important;
+      }
+
+      .slide[data-mask-print="true"] .tok-block.tok-env .tok-text {
+        text-decoration: line-through !important;
+        text-decoration-color: var(--terra) !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="viewport">
+    <main id="deck" aria-label="Search-R1 Presentation Deck">
+      <div id="progress-bar"></div>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 1: TITLE                                                   -->
+      <!-- ================================================================ -->
+      <section class="slide slide-cover active" data-slide="1">
+        <div class="cover-top">
+          <span>Université Paris-Saclay · M2 IR 2 Seminar</span>
+          <span>Paper #23 · Pair 23-search-r1</span>
+        </div>
+
+        <div class="cover-main">
+          <p class="eyebrow" style="margin-bottom: 14px;">COLM 2025 · arXiv:2503.09516</p>
+          <h1 class="cover-title">
+            <span class="accent">Search-R1:</span> Training LLMs to Reason and Leverage Search Engines with Reinforcement Learning
+          </h1>
+          <p class="cover-authors">
+            Bowen Jin, Hansi Zeng, Zhenrui Yue, Jinsung Yoon, Sercan Arik, Dong Wang, Hamed Zamani, Jiawei Han
+          </p>
+          <div class="panel-slate" style="max-width: 960px;">
+            <p style="font-size: 20px;">
+              <strong>Core Question:</strong> Can reinforcement learning turn search from a static preprocessing step into a learned multi-turn policy—and does that policy transfer zero-shot to ad-hoc IR ranking?
+            </p>
+          </div>
+        </div>
+
+        <div class="cover-meta-grid">
+          <div class="cover-meta-item">
+            <div class="k">Presenters</div>
+            <div class="v">Ran Lu &amp; Hao Xiao</div>
+          </div>
+          <div class="cover-meta-item">
+            <div class="k">Independent Study</div>
+            <div class="v">HotpotQA 300q · 4 Arms</div>
+          </div>
+          <div class="cover-meta-item">
+            <div class="k">IR 2 Shared Testbed</div>
+            <div class="v">SciFact · NFCorpus · ArguAna</div>
+          </div>
+          <div class="cover-meta-item">
+            <div class="k">Format</div>
+            <div class="v">25 min Talk + 10 min Live Demo</div>
+          </div>
+        </div>
+
+        <template class="notes">
+          Good morning. Today I present Search-R1 (Jin et al., COLM 2025): treating search as a sequential RL decision problem rather than a static preprocessing step. Over the next 25 minutes: the core RL mechanism, our independent HotpotQA 4-arm reproduction, our full 2,029-query evaluation on the IR 2 shared testbed, an honest breakdown of what did not work, and a 10-minute live local demo.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 2: OUTLINE / AGENDA                                        -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="2">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">Outline</span>
+            <span class="badge-req">25 min Talk + 10 min Demo</span>
+          </div>
+          <h2 class="slide-title">Presentation Roadmap</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="outline-list">
+            <div class="outline-item">
+              <div class="outline-num">01</div>
+              <div class="outline-sec">Background &amp; Positioning</div>
+              <div class="outline-desc">Multi-hop QA motivation · <em>Spring IR Pipeline vs. Search-R1</em> · missing outcome signal</div>
+              <div class="outline-time">Slides 3–4</div>
+            </div>
+            <div class="outline-item">
+              <div class="outline-num">02</div>
+              <div class="outline-sec">Methodology</div>
+              <div class="outline-desc">Interleaved 4-tag rollout · system roles &amp; EM reward · retrieved token masking</div>
+              <div class="outline-time">Slides 5–7</div>
+            </div>
+            <div class="outline-item">
+              <div class="outline-num">03</div>
+              <div class="outline-sec">Evaluation &amp; Reproduction</div>
+              <div class="outline-desc">Paper Table 2 · protocol diagnosis · HotpotQA 4-arm ablation · IR 2 Shared Testbed</div>
+              <div class="outline-time">Slides 8–11</div>
+            </div>
+            <div class="outline-item sec-4">
+              <div class="outline-num">04</div>
+              <div class="outline-sec">Analysis &amp; What Did Not Work</div>
+              <div class="outline-desc">Search silence, synonym wins &amp; ArguAna collapse · 4 honest empirical failure modes</div>
+              <div class="outline-time">Slides 12–13</div>
+            </div>
+            <div class="outline-item sec-5">
+              <div class="outline-num">05</div>
+              <div class="outline-sec">Takeaways &amp; Live Demo</div>
+              <div class="outline-desc">Reward alignment thesis · local 6-system SciFact walkthrough (Hero, Failure, Wildcard)</div>
+              <div class="outline-time">Slides 14–15</div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">M2 IR 2 Seminar · Search-R1 (Pair 23)</span>
+          <span class="pagenum">02 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Standard five-part structure: Background & Spring pipeline positioning, Methodology, Evaluation (paper + our HotpotQA reproduction + IR 2 Shared Testbed), Error Analysis & What Did Not Work, and Takeaways leading into the 10-minute live demo.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 3: BACKGROUND — PROBLEM & RUNNING EXAMPLE [ANIM 1: 3-STEP] -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="3">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">01 · Background</span>
+            <span class="badge-req">Step-by-step example</span>
+          </div>
+          <h2 class="slide-title">Why Static One-Shot Search Fails on Multi-Hop QA</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2-wide-right" style="height: 100%;">
+            <!-- Left: Research question -->
+            <div class="panel panel-top" style="padding: 18px 22px; gap: 13px;">
+              <div>
+                <div class="panel-kicker">Research Question</div>
+                <p style="font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.24; color: var(--slate);">
+                  Can an LLM learn a multi-turn search policy from final task outcomes alone?
+                </p>
+              </div>
+              <p class="muted small">
+                Giving an LLM access to a search engine does not guarantee effective use. Complex questions require four coupled decisions:
+              </p>
+              <ul class="clean-list" style="gap: 9px;">
+                <li style="font-size: 17.5px; line-height: 1.38;"><strong>When to search:</strong> detect missing knowledge instead of hallucinating.</li>
+                <li style="font-size: 17.5px; line-height: 1.38;"><strong>What to query:</strong> isolate the current bridge entity or missing fact.</li>
+                <li style="font-size: 17.5px; line-height: 1.38;"><strong>How to adapt:</strong> use retrieved passages to steer the next reasoning step.</li>
+                <li style="font-size: 17.5px; line-height: 1.38;"><strong>When to stop:</strong> emit an answer once evidence is sufficient.</li>
+              </ul>
+            </div>
+
+            <!-- Right: Running 2-hop example (3 clicks) -->
+            <div class="panel panel-top" style="padding: 18px 22px; gap: 11px;">
+              <div class="panel-linen" style="padding: 12px 16px;">
+                <div class="panel-kicker" style="margin-bottom: 3px;">Multi-Hop Example (Paper Appendix)</div>
+                <p style="font-size: 17.5px; font-style: italic; line-height: 1.38;">
+                  “Curious is a women’s fragrance by a singer born in what city and state?”
+                </p>
+              </div>
+
+              <div class="panel-terra" data-step="1" style="padding: 10px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                  <span class="tag-pill tag-terra">No Search (Parametric Memory)</span>
+                  <strong style="color: var(--terra); font-family: var(--mono); font-size: 14px;">✕ Hallucinated</strong>
+                </div>
+                <p class="small">Model guesses Beyoncé → answers <strong>Houston, Texas</strong>.</p>
+              </div>
+
+              <div class="panel-slate" data-step="2" style="padding: 10px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                  <span class="tag-pill tag-slate">Search-R1 · Turn 1</span>
+                  <span class="mono small muted">Bridge discovery</span>
+                </div>
+                <p class="small">
+                  <code>&lt;search&gt; Curious fragrance information &lt;/search&gt;</code><br />
+                  Retrieved passage identifies the singer: <strong>Britney Spears</strong>.
+                </p>
+              </div>
+
+              <div class="panel-sage" data-step="3" style="padding: 10px 16px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:3px;">
+                  <span class="tag-pill tag-sage">Search-R1 · Turn 2</span>
+                  <strong style="color: var(--sage); font-family: var(--mono); font-size: 14px;">✓ Verified</strong>
+                </div>
+                <p class="small">
+                  <code>&lt;search&gt; Britney Spears birthplace &lt;/search&gt;</code><br />
+                  Evidence confirms <strong>McComb, Mississippi</strong> → <code>&lt;answer&gt;</code>.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (2025), Section 1 &amp; Appendix · Note: illustrates iterative retrieval (paper does not report single-shot RAG on this exact query)</span>
+          <span class="pagenum">03 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Core problem: access to a search engine does not guarantee effective use. Walk through the Curious fragrance example in 3 clicks: (1) without search, the model hallucinates Beyoncé / Houston; (2) Turn 1 resolves the bridge entity Britney Spears; (3) Turn 2 verifies McComb, Mississippi. Important precision: the paper does not report standard RAG on this exact example, so this demonstrates iterative retrieval rather than a guaranteed RAG failure—we directly test RAG vs Search-R1 on HotpotQA later.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 4: BACKGROUND — SPRING PIPELINE VS SEARCH-R1 [ANIM 2]      -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="4">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">01 · Background &amp; Course Positioning</span>
+            <span class="badge-req">Spring Pipeline Comparison</span>
+          </div>
+          <h2 class="slide-title">From the Spring IR Pipeline to Search-R1</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 18px;">
+          <!-- Stage 1: Spring Pipeline -->
+          <div class="panel-taupe" data-step="1">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 6px;">
+              <strong style="font-family: var(--serif); font-size: 22px; color: var(--ink);">What the Spring IR Pipeline Does (Static, 1-Shot)</strong>
+              <span class="tag-pill tag-taupe">Fast · Milliseconds · Fixed Query</span>
+            </div>
+            <div class="pipe-row">
+              <div class="pipe-box">User Query (verbatim)</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-box accent-taupe">BM25 / MiniLM / BGE</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-box accent-taupe">RRF / Cross-Encoder</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-box">Top-k / Answer</div>
+            </div>
+            <p class="small muted">
+              Retrieves once with the exact user query. High lexical/dense precision on ad-hoc IR, but <strong>no feedback loop</strong> if Turn 1 misses a bridge entity.
+            </p>
+          </div>
+
+          <!-- Stage 2: What Search-R1 Changes -->
+          <div class="panel-slate" data-step="2">
+            <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom: 6px;">
+              <strong style="font-family: var(--serif); font-size: 22px; color: var(--slate);">What Search-R1 Changes (Learned Multi-Turn Policy)</strong>
+              <span class="tag-pill tag-slate">Retriever Frozen · Policy Trained by RL</span>
+            </div>
+            <div class="pipe-row">
+              <div class="pipe-box">Question</div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-box accent-slate"><code>&lt;think&gt;</code> Reason</div>
+              <div class="pipe-arrow">⇄</div>
+              <div class="pipe-box accent-slate"><code>&lt;search&gt;</code> Query → Frozen Engine → <code>&lt;information&gt;</code></div>
+              <div class="pipe-arrow">→</div>
+              <div class="pipe-box"><code>&lt;answer&gt;</code></div>
+            </div>
+            <p class="small">
+              Does <strong>not</strong> train a new encoder or reranker. Wraps a frozen retriever inside an RL-trained LLM controller that rewrites queries across turns.
+            </p>
+          </div>
+
+          <!-- Bottom Distinction: Why RL instead of Prompting / SFT -->
+          <div class="grid-3" style="gap: 16px;">
+            <div class="panel" style="padding: 14px 18px;">
+              <div class="panel-kicker" style="color: var(--taupe);">Prompted Agents (ReAct / IRCoT)</div>
+              <p class="small muted">Instructions grant permission to search, but task success never updates search decisions.</p>
+            </div>
+            <div class="panel" style="padding: 14px 18px;">
+              <div class="panel-kicker" style="color: var(--taupe);">Supervised Tool Use (Toolformer)</div>
+              <p class="small muted">Learns from demonstrations, but requires costly annotated trajectories and generalizes poorly.</p>
+            </div>
+            <div class="panel" style="padding: 14px 18px; border-color: var(--slate);">
+              <div class="panel-kicker">Search-R1 (Outcome RL)</div>
+              <p class="small">Search is <strong>non-differentiable</strong>; RL optimizes search decisions directly from final answer correctness.</p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Connects Spring IR baselines (BM25, MiniLM, BGE, RRF, Cross-Encoder) to Jin et al. (2025), Section 1</span>
+          <span class="pagenum">04 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Mandatory positioning slide: Spring pipeline treats the query as fixed and runs one retrieval round (fast, strong on ad-hoc IR, no feedback loop). Search-R1 keeps the search engine frozen and trains a multi-turn query/reasoning policy around it. Be precise: do not say earlier methods lacked training—Toolformer uses SFT. The missing piece is optimizing search decisions from task outcomes without annotated trajectories, despite non-differentiable search.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 5: METHODOLOGY — INTERLEAVED ROLLOUT & 4 TAGS [ANIM 3]     -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="5">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">02 · Methodology</span>
+            <span class="badge-req">Rollout Cycle</span>
+          </div>
+          <h2 class="slide-title">Interleaved Rollout &amp; Four-Tag Interaction Protocol</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 22px;">
+          <!-- Top: 4-step Cycle -->
+          <div style="display: grid; grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr; align-items: center; gap: 6px;">
+            <div class="cycle-node is-current" data-cycle="1">
+              <div class="panel-kicker">Step 1 · Policy</div>
+              <div class="mono" style="font-size: 18px; font-weight: 700; color: var(--slate); margin: 4px 0;">&lt;think&gt;</div>
+              <div class="small muted">Reason over state &amp; identify gap</div>
+            </div>
+            <div style="text-align:center; font-size:24px; color:var(--ink-3);">→</div>
+            <div class="cycle-node" data-cycle="2">
+              <div class="panel-kicker">Step 2 · Policy</div>
+              <div class="mono" style="font-size: 18px; font-weight: 700; color: var(--slate); margin: 4px 0;">&lt;search&gt;</div>
+              <div class="small muted">Emit sub-query; pause decoding</div>
+            </div>
+            <div style="text-align:center; font-size:24px; color:var(--ink-3);">→</div>
+            <div class="cycle-node node-env" data-cycle="3">
+              <div class="panel-kicker" style="color: var(--taupe);">Step 3 · Frozen Engine</div>
+              <div class="mono" style="font-size: 18px; font-weight: 700; color: var(--taupe); margin: 4px 0;">&lt;information&gt;</div>
+              <div class="small muted">Inject top-3 passages into context</div>
+            </div>
+            <div style="text-align:center; font-size:24px; color:var(--ink-3);">→</div>
+            <div class="cycle-node node-ans" data-cycle="4">
+              <div class="panel-kicker" style="color: var(--sage);">Step 4 · Terminate</div>
+              <div class="mono" style="font-size: 18px; font-weight: 700; color: var(--sage); margin: 4px 0;">&lt;answer&gt;</div>
+              <div class="small muted">Stop &amp; expose answer for EM</div>
+            </div>
+          </div>
+
+          <!-- Feedback loop indicator -->
+          <div class="panel-linen" style="padding: 10px 18px; display: flex; justify-content: space-between; align-items: center; font-size: 16px;">
+            <span><strong>Multi-turn loop:</strong> After <code>&lt;information&gt;</code>, the policy loops back to <code>&lt;think&gt;</code> until <code>&lt;answer&gt;</code> or action budget <strong>B = 4</strong> is reached.</span>
+            <span class="mono" style="color: var(--slate); font-weight: 600;">top-k = 3 / call</span>
+          </div>
+
+          <!-- Bottom: Booktabs Protocol Table -->
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th style="width: 24%;">Tag Delimiter</th>
+                <th style="width: 20%;">Producer</th>
+                <th style="width: 38%;">Role in Trajectory</th>
+                <th style="width: 18%;">RL Loss Mask</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>&lt;think&gt; ... &lt;/think&gt;</code></td>
+                <td>Policy LLM</td>
+                <td>Internal chain-of-thought reasoning over accumulated evidence</td>
+                <td><span class="tag-pill tag-slate">I = 1 (Active)</span></td>
+              </tr>
+              <tr>
+                <td><code>&lt;search&gt; q &lt;/search&gt;</code></td>
+                <td>Policy LLM</td>
+                <td>Triggers external retriever with a model-written query string</td>
+                <td><span class="tag-pill tag-slate">I = 1 (Active)</span></td>
+              </tr>
+              <tr>
+                <td><code>&lt;information&gt; ... &lt;/information&gt;</code></td>
+                <td><strong>Frozen Search Engine</strong></td>
+                <td>Environment observation: top-3 retrieved documents appended to prompt</td>
+                <td><span class="tag-pill tag-taupe">I = 0 (Masked)</span></td>
+              </tr>
+              <tr>
+                <td><code>&lt;answer&gt; a &lt;/answer&gt;</code></td>
+                <td>Policy LLM</td>
+                <td>Terminates rollout; extracted string is scored against gold answer</td>
+                <td><span class="tag-pill tag-sage">I = 1 (Active)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (2025), Section 3.2, Algorithm 1 &amp; Table 1 · Invalid action fallback: “My action is not correct. Let me rethink.”</span>
+          <span class="pagenum">05 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Walk through the 4-tag protocol: think, search, information, answer. Key runtime facts: action budget B = 4, top-3 passages per call, and if the model emits an invalid action format the environment appends "My action is not correct. Let me rethink." and continues within the budget.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 6: METHODOLOGY — ARCHITECTURE & REWARD (STATIC)            -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="6">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">02 · Methodology</span>
+            <span class="badge-req">Architecture &amp; Signal</span>
+          </div>
+          <h2 class="slide-title">System Architecture &amp; Outcome-Only Reward</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2" style="height: 100%;">
+            <!-- Left: Four components, two optimization roles -->
+            <div class="panel panel-top" style="padding: 18px 22px; gap: 10px;">
+              <div class="panel-kicker" style="margin-bottom: 2px;">Four Components · Two Roles</div>
+
+              <div class="panel-slate" style="padding: 10px 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                  <strong style="font-size: 18px;">Policy LLM (+ PPO Critic)</strong>
+                  <span class="tag-pill tag-slate" style="font-size: 13px;">TRAINED</span>
+                </div>
+                <p class="small" style="font-size: 15px; line-height: 1.35;">Generates reasoning, search queries, and answers. Only parameters updated by RL.</p>
+              </div>
+
+              <div class="panel-taupe" style="padding: 10px 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                  <strong style="font-size: 17.5px;">Search Engine (E5 / BM25)</strong>
+                  <span class="tag-pill tag-taupe" style="font-size: 13px;">FROZEN</span>
+                </div>
+                <p class="small muted" style="font-size: 15px; line-height: 1.35;">Non-differentiable environment returning top-3 passages per query.</p>
+              </div>
+
+              <div class="panel-taupe" style="padding: 10px 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                  <strong style="font-size: 17.5px;">Reference LLM (π<sub>ref</sub>)</strong>
+                  <span class="tag-pill tag-taupe" style="font-size: 13px;">FROZEN</span>
+                </div>
+                <p class="small muted" style="font-size: 15px; line-height: 1.35;">Provides KL-divergence anchor limiting policy drift during updates.</p>
+              </div>
+
+              <div class="panel-taupe" style="padding: 10px 15px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:2px;">
+                  <strong style="font-size: 17.5px;">Rule-Based Verifier</strong>
+                  <span class="tag-pill tag-taupe" style="font-size: 13px;">FROZEN</span>
+                </div>
+                <p class="small muted" style="font-size: 15px; line-height: 1.35;">Exact Match check (<em>Fig. 1 labels “Reward Model”, but Sec. 3.4 uses pure rule EM</em>).</p>
+              </div>
+            </div>
+
+            <!-- Right: Outcome-only reward design -->
+            <div class="panel panel-top" style="gap: 16px;">
+              <div class="panel-kicker">Reward Function (Section 3.4, Eq. 4)</div>
+              <div class="formula-box">
+                r(x, y) = EM(a<sub>pred</sub>, a<sub>gold</sub>) ∈ {0, 1}
+              </div>
+              <p class="small muted">
+                The entire multi-turn trajectory receives <strong>one terminal bit</strong>. An intermediate search query gets credit only if the final answer matches exactly.
+              </p>
+
+              <div class="panel-linen" style="padding: 16px 20px;">
+                <div class="panel-kicker" style="color: var(--terra); margin-bottom: 10px;">Four Things Deliberately Absent</div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                  <div style="background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px;">
+                    <div class="mono" style="font-size: 13px; color: var(--terra); font-weight: 700;">NO NEURAL RM</div>
+                    <div class="small muted">Avoids reward hacking &amp; retraining cost</div>
+                  </div>
+                  <div style="background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px;">
+                    <div class="mono" style="font-size: 13px; color: var(--terra); font-weight: 700;">NO PROCESS REWARD</div>
+                    <div class="small muted">Sub-queries are never scored directly</div>
+                  </div>
+                  <div style="background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px;">
+                    <div class="mono" style="font-size: 13px; color: var(--terra); font-weight: 700;">NO FORMAT REWARD</div>
+                    <div class="small muted">Relies on base/instruct adherence</div>
+                  </div>
+                  <div style="background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 10px 12px;">
+                    <div class="mono" style="font-size: 13px; color: var(--terra); font-weight: 700;">NO COST / IR RANKING</div>
+                    <div class="small muted">Latency &amp; Top-10 precision unscored</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (2025), Figure 1 &amp; Section 3.4 · Simplicity works on verifiable QA, but leaves IR ranking precision unoptimized</span>
+          <span class="pagenum">06 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Point out trained vs frozen roles clearly. Subtle paper reading note: Figure 1 labels a "Reward Model", whereas Section 3.4 explicitly uses rule-based Exact Match and avoids training a neural RM. Highlight the four absences—especially no search cost and no ranking-quality reward—which foreshadows our IR testbed transfer findings.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 7: METHODOLOGY — RETRIEVED TOKEN MASKING [ANIM 4: TOGGLE]  -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="7" data-mask-on="false" data-mask-print="true">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">02 · Methodology · Core Technical Contribution</span>
+            <span class="badge-req">Masking Mechanism</span>
+          </div>
+          <h2 class="slide-title">Retrieved Token Masking &amp; Policy Optimization</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 14px;">
+          <!-- Visual Token Strip -->
+          <div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 6px;">
+              <span class="small muted">One trajectory mixes <strong>LLM actions</strong> with <strong>environment observations</strong>:</span>
+              <span class="mono small" id="mask-status-label" style="color: var(--slate); font-weight: 700;">Unmasked view → press → to mask I(y<sub>t</sub>)=0</span>
+            </div>
+
+            <div class="tok-strip" style="padding: 13px;">
+              <div class="tok-block tok-model">
+                <span class="mask-badge tag-slate">I = 1 · Loss ON</span>
+                <div class="mono" style="font-size: 15px; color: var(--slate);">&lt;think&gt; ... &lt;/think&gt;</div>
+                <div class="small muted">LLM reasoning</div>
+              </div>
+              <div class="tok-block tok-model">
+                <span class="mask-badge tag-slate">I = 1 · Loss ON</span>
+                <div class="mono" style="font-size: 15px; color: var(--slate);">&lt;search&gt; q &lt;/search&gt;</div>
+                <div class="small muted">LLM query</div>
+              </div>
+              <div class="tok-block tok-env">
+                <span class="mask-badge tag-terra">I = 0 · MASKED</span>
+                <div class="mono tok-text" style="font-size: 15px; color: var(--ink);">&lt;information&gt; top-3 retrieved passages &lt;/information&gt;</div>
+                <div class="small muted">Visible in attention context · <strong>zero gradient &amp; zero KL</strong></div>
+              </div>
+              <div class="tok-block tok-model">
+                <span class="mask-badge tag-slate">I = 1 · Loss ON</span>
+                <div class="mono" style="font-size: 15px; color: var(--slate);">&lt;think&gt; ... &lt;/think&gt;</div>
+                <div class="small muted">Evidence synthesis</div>
+              </div>
+              <div class="tok-block tok-model">
+                <span class="mask-badge tag-sage">I = 1 · Loss ON</span>
+                <div class="mono" style="font-size: 15px; color: var(--sage);">&lt;answer&gt; a &lt;/answer&gt;</div>
+                <div class="small muted">Final answer</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Objective Formula -->
+          <div class="formula-box" style="font-size: 19.5px; padding: 12px 18px;">
+            𝓛<sub>RL</sub>(θ) = 𝔼<sub>x, y ~ π<sub>θ</sub>(·|x; R)</sub> [ ∑<sub>t : <strong>I(y<sub>t</sub>)=1</strong></sub> min( r<sub>t</sub>(θ) Â<sub>t</sub>, clip(r<sub>t</sub>(θ), 1−ε, 1+ε) Â<sub>t</sub> ) − β D<sub>KL</sub>( π<sub>θ</sub>(y<sub>t</sub>) ‖ π<sub>ref</sub>(y<sub>t</sub>) ) ]
+          </div>
+
+          <!-- Bottom: Ablation Payoff + PPO vs GRPO -->
+          <div class="grid-2" style="gap: 20px;">
+            <div class="panel-sage" style="padding: 16px 20px;">
+              <div class="panel-kicker" style="color: var(--sage);">Smallest Change · Largest Stability Gain</div>
+              <div style="display:flex; align-items:baseline; gap: 16px; margin-bottom: 6px;">
+                <span style="font-family: var(--serif); font-size: 36px; font-weight: 700; color: var(--sage);">+0.088 EM</span>
+                <span class="mono" style="font-size: 16px; color: var(--ink);">7B-base: 0.343 → <strong>0.431</strong></span>
+              </div>
+              <p class="small">
+                Prevents optimizing the LLM to predict search-engine text. On Musique, masking nearly doubles EM (<code>0.108 → 0.196</code>); on 3B, average EM rises <code>0.262 → 0.303</code>.
+              </p>
+            </div>
+
+            <div class="panel" style="padding: 16px 20px;">
+              <div class="panel-kicker">Optimizer Comparison: PPO vs. GRPO</div>
+              <ul class="clean-list" style="gap: 8px;">
+                <li class="small"><strong>PPO (Default):</strong> uses a learned value critic + GAE; slower warm-up, but stabler (7B-base <strong>0.431</strong>).</li>
+                <li class="small"><strong>GRPO:</strong> group-mean baseline without a critic; converges faster initially, but suffers <strong>reward collapse</strong> on longer runs (7B-base 0.350).</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (2025), Sections 3.1, 3.3 &amp; 5.1 · Note: rollouts come from current/old policy π<sub>θ</sub>, while π<sub>ref</sub> acts strictly as the KL anchor</span>
+          <span class="pagenum">07 / 15</span>
+        </footer>
+
+        <template class="notes">
+          The paper's most important technical trick: retrieved token masking. Click to dim retrieved passages (I=0) and highlight model tokens (I=1). Passages stay in attention context so the model can read them, but contribute zero to PPO/GRPO gradient and KL. Payoff: +0.088 avg EM on 7B (0.343 to 0.431), Musique 0.108 to 0.196, 3B 0.262 to 0.303. Note PPO vs GRPO stability, and mention the Section 3.1 wording check (rollouts come from current/old policy, reference is KL anchor).
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 8: EVALUATION (PAPER) — MAIN RESULTS & CAVEAT [ANIM 5]     -->
+      <!-- ================================================================ -->
+      <section class="slide anim-bars" data-slide="8">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">03 · Evaluation · Original Paper</span>
+            <span class="badge-req">Table 2 · 7 QA Datasets</span>
+          </div>
+          <h2 class="slide-title">Paper Results, Key Ablations &amp; Compute Caveat</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2-wide-left" style="height: 100%;">
+            <!-- Left: Horizontal Bar Chart -->
+            <div class="panel panel-top" style="gap: 18px;">
+              <div>
+                <div class="panel-kicker">Average Exact Match Across 7 QA Benchmarks</div>
+                <p class="small muted">Trained on NQ + HotpotQA (E5 + 2018 Wikipedia, top-3/call); tested on 2 in-domain + 5 held-out QA sets.</p>
+              </div>
+
+              <div class="bar-list">
+                <div class="mono small" style="color: var(--ink-3); font-weight: 700; margin-bottom: -6px;">QWEN2.5-7B</div>
+                <div class="bar-row">
+                  <div class="bar-label">Standard RAG</div>
+                  <div class="bar-track"><div class="bar-fill" style="--target-w: 60.8%;"></div></div>
+                  <div class="bar-val">0.304</div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label">Rejection Sampling</div>
+                  <div class="bar-track"><div class="bar-fill slate-mid" style="--target-w: 69.6%;"></div></div>
+                  <div class="bar-val">0.348</div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label"><strong>Search-R1-base</strong></div>
+                  <div class="bar-track"><div class="bar-fill slate" style="--target-w: 86.2%;"></div></div>
+                  <div class="bar-val" style="color: var(--slate);">0.431</div>
+                </div>
+
+                <div class="mono small" style="color: var(--ink-3); font-weight: 700; margin: 8px 0 -6px;">QWEN2.5-3B</div>
+                <div class="bar-row">
+                  <div class="bar-label">Standard RAG</div>
+                  <div class="bar-track"><div class="bar-fill" style="--target-w: 54.0%;"></div></div>
+                  <div class="bar-val">0.270</div>
+                </div>
+                <div class="bar-row">
+                  <div class="bar-label"><strong>Search-R1-instruct</strong></div>
+                  <div class="bar-track"><div class="bar-fill sage" style="--target-w: 65.0%;"></div></div>
+                  <div class="bar-val" style="color: var(--sage);">0.325</div>
+                </div>
+              </div>
+
+              <div class="panel-linen" style="padding: 12px 16px; font-size: 15.5px;">
+                <strong>Headline denominators clarified:</strong> 7B <strong>+41.8%</strong> uses RAG (<code>0.304→0.431</code>); abstract’s <strong>+24%</strong> uses Rejection Sampling (<code>0.348→0.431</code>). 3B: <strong>+20.4%</strong> vs RAG. Appendix 14B-base reaches <code>0.479</code>.
+              </div>
+            </div>
+
+            <!-- Right: Setup, Top-k, Caveat -->
+            <div style="display: flex; flex-direction: column; gap: 16px;">
+              <div class="panel" style="padding: 16px 20px;">
+                <div class="panel-kicker">Generalization Scope</div>
+                <p class="small">
+                  <strong>In-domain:</strong> NQ, HotpotQA.<br />
+                  <strong>Held-out QA:</strong> TriviaQA, PopQA, 2Wiki, Musique, Bamboogle (all Wikipedia factoid QA—not open-domain IR).
+                </p>
+              </div>
+
+              <div class="panel" style="padding: 16px 20px;">
+                <div class="panel-kicker">Top-k Recall–Noise Sweet Spot (7B)</div>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; text-align: center;">
+                  <div style="background: var(--linen); padding: 10px; border-radius: 4px;">
+                    <div class="mono small muted">top-1</div>
+                    <div style="font-family: var(--serif); font-size: 24px; font-weight: 700;">0.375</div>
+                  </div>
+                  <div style="background: var(--sage-soft); border: 1.5px solid var(--sage); padding: 10px; border-radius: 4px;">
+                    <div class="mono small" style="color: var(--sage); font-weight: 700;">top-3 ★</div>
+                    <div style="font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--sage);">0.431</div>
+                  </div>
+                  <div style="background: var(--terra-soft); padding: 10px; border-radius: 4px;">
+                    <div class="mono small" style="color: var(--terra);">top-5</div>
+                    <div style="font-family: var(--serif); font-size: 24px; font-weight: 700; color: var(--terra);">0.400</div>
+                  </div>
+                </div>
+                <p class="small muted" style="margin-top: 8px;">More retrieved passages add noise and hurt EM.</p>
+              </div>
+
+              <div class="panel-terra" style="padding: 15px 20px;">
+                <div class="panel-kicker" style="color: var(--terra);">Fairness &amp; Compute Caveat</div>
+                <p class="small">
+                  Methods share corpus, E5 retriever, and top-3 <em>per call</em>—but multi-turn Search-R1 inspects <strong>more total passages</strong> and uses far more decoding compute than 1-shot RAG.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (2025), Table 2 &amp; Section 5 · 500 PPO steps, B = 4, 8 × H100</span>
+          <span class="pagenum">08 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Summarize the paper's Table 2 averages across 7 QA datasets. Always clarify the denominators: +41.8% vs RAG (0.304 to 0.431), +24% vs Rejection Sampling (0.348 to 0.431), and +20.4% on 3B (0.270 to 0.325). Note the top-k sweet spot (1/3/5) and the fairness/compute caveat: multi-turn calls retrieve more total passages and spend more compute than 1-shot RAG.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 9: EVALUATION (OURS) — PROTOCOL DIAGNOSIS & ADAPTATION     -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="9">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">03 · Evaluation · Our Experimental Design</span>
+            <span class="badge-req">Zero Qrels Leakage</span>
+          </div>
+          <h2 class="slide-title">Our Protocol: Pre-Test Diagnosis &amp; IR Testbed Adaptation</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2" style="height: 100%;">
+            <!-- Left: Protocol Diagnosis -->
+            <div class="panel panel-top" style="gap: 16px;">
+              <div>
+                <div class="panel-kicker" style="color: var(--terra);">1. Protocol Diagnosis (15 Unlabeled Queries)</div>
+                <p class="small muted">Before touching any benchmark qrels, we checked whether released checkpoints actually execute valid multi-turn search:</p>
+              </div>
+
+              <div class="bar-list" style="gap: 16px; margin-top: 4px;">
+                <div class="bar-row" style="grid-template-columns: 185px 1fr 74px;">
+                  <div class="bar-label small">Base v0.2 (tpl off)</div>
+                  <div class="bar-track"><div class="bar-fill terra" style="--target-w: 33.3%;"></div></div>
+                  <div class="bar-val" style="color: var(--terra);">5 / 15</div>
+                </div>
+                <div class="bar-row" style="grid-template-columns: 185px 1fr 74px;">
+                  <div class="bar-label small">Base v0.2 (tpl on)</div>
+                  <div class="bar-track"><div class="bar-fill" style="--target-w: 53.3%;"></div></div>
+                  <div class="bar-val">8 / 15</div>
+                </div>
+                <div class="bar-row" style="grid-template-columns: 185px 1fr 74px;">
+                  <div class="bar-label small"><strong>3B-Instruct PPO</strong></div>
+                  <div class="bar-track"><div class="bar-fill sage" style="--target-w: 100%;"></div></div>
+                  <div class="bar-val" style="color: var(--sage);">15 / 15</div>
+                </div>
+              </div>
+
+              <div class="panel-sage" style="padding: 14px 18px; margin-top: auto;">
+                <p class="small">
+                  <strong>Root cause caught early:</strong> Official <code>Base v0.2</code> skipped <code>&lt;think&gt;</code> and copied queries verbatim. Locking official <code>qwen2.5-3b-it-em-ppo</code> (<code>67abf21762</code>, chat template on, greedy <code>T=0</code>) achieved <strong>100% valid multi-turn search</strong>.
+                </p>
+              </div>
+            </div>
+
+            <!-- Right: Bridging QA Agent to Top-100 IR Ranking -->
+            <div class="panel panel-top" style="gap: 16px;">
+              <div>
+                <div class="panel-kicker">2. Adapting a QA Agent to IR 2 Shared Testbed</div>
+                <p class="small muted">Search-R1 outputs a short text answer—not a ranked Top-100 document list. Our faithful, zero-tuning bridge:</p>
+              </div>
+
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <div class="panel-linen" style="padding: 12px 16px;">
+                  <strong>Step A · Run Multi-Turn Policy on Frozen BM25</strong><br />
+                  <span class="small muted">Execute Search-R1 directly against the testbed’s exact BM25 index (top-3 per turn, budget B = 4) and log every valid <code>&lt;search&gt;</code> sub-query.</span>
+                </div>
+                <div class="panel-linen" style="padding: 12px 16px;">
+                  <strong>Step B · Multi-Query Reciprocal Rank Fusion (RRF)</strong><br />
+                  <span class="small muted">Retrieve BM25 rankings for the original query <em>plus</em> each unique valid sub-query, then fuse via RRF (<code>k = 60</code>) into a full Top-100 run.</span>
+                </div>
+                <div class="panel-slate" style="padding: 12px 16px;">
+                  <strong>Step C · Graceful Fallback &amp; Strict Fairness</strong><br />
+                  <span class="small">0 valid searches → exact BM25 fallback. Zero tuning on test queries or qrels; scored identically by <code>testbed.py score --against bm25</code>.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Locked checkpoint: PeterJinGo/SearchR1-nq_hotpotqa_train-qwen2.5-3b-it-em-ppo (rev 67abf21762, T=0.0)</span>
+          <span class="pagenum">09 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Before running any labeled evaluation, a 15-query unlabeled protocol diagnosis caught that Base v0.2 collapsed into verbatim query copying (5/15 and 8/15 valid). Switching to official 3B-Instruct PPO with chat template unlocked 15/15 (100%). Right side explains our faithful adaptation to the IR 2 Shared Testbed: run multi-turn search over frozen BM25 and fuse original + valid sub-query rankings via RRF to output a full Top-100 run with zero qrels leakage.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 10: EVALUATION (OURS) — HOTPOTQA 300Q REPRODUCTION [ANIM 6]-->
+      <!-- ================================================================ -->
+      <section class="slide anim-bars" data-slide="10">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">03 · Evaluation · Our Independent Reproduction</span>
+            <span class="badge-req">HotpotQA · 300q · Seed 42</span>
+          </div>
+          <h2 class="slide-title">HotpotQA: Reasoning, Query Expansion, or Multi-Hop Search?</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 16px;">
+          <!-- Booktabs 4-arm table -->
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th style="width: 28%;">Controlled Arm (Same 3B-Instruct PPO, BM25)</th>
+                <th class="num">EM</th>
+                <th class="num">Token F1</th>
+                <th class="num">Δ EM vs RAG [95% CI]</th>
+                <th class="num">p-value</th>
+                <th class="num">Avg Search</th>
+                <th class="num">Both-Gold@3</th>
+                <th class="num">Latency</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Direct LLM (0 searches)</td>
+                <td class="num">0.177</td>
+                <td class="num">0.228</td>
+                <td class="num sig-neg">−0.197 [−0.250, −0.147]</td>
+                <td class="num">&lt; 0.001</td>
+                <td class="num">0.00</td>
+                <td class="num">0.0%</td>
+                <td class="num">1.89 s</td>
+              </tr>
+              <tr>
+                <td>Single-turn RAG (BM25 top-3)</td>
+                <td class="num">0.373</td>
+                <td class="num">0.478</td>
+                <td class="num ns-val">Baseline</td>
+                <td class="num">—</td>
+                <td class="num">1.00</td>
+                <td class="num">41.3%</td>
+                <td class="num">2.47 s</td>
+              </tr>
+              <tr class="row-neg">
+                <td>Search-R1 (<strong>1-search cap</strong>)</td>
+                <td class="num">0.233</td>
+                <td class="num">0.336</td>
+                <td class="num sig-neg">−0.140 [−0.190, −0.093]</td>
+                <td class="num"><strong>&lt; 0.001</strong></td>
+                <td class="num">1.00</td>
+                <td class="num">27.7%</td>
+                <td class="num">4.81 s</td>
+              </tr>
+              <tr class="row-highlight">
+                <td>Search-R1 (<strong>4-search cap</strong>)</td>
+                <td class="num"><strong>0.450</strong></td>
+                <td class="num"><strong>0.563</strong></td>
+                <td class="num sig-pos">+0.077 [+0.033, +0.123]</td>
+                <td class="num"><strong>0.0011</strong></td>
+                <td class="num">1.88</td>
+                <td class="num"><strong>65.3%</strong></td>
+                <td class="num">5.44 s</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Bottom: Visual Bars + Smoking Gun Diagnostic -->
+          <div class="grid-2-wide-left" style="gap: 22px;">
+            <div class="panel" style="padding: 16px 22px;">
+              <div class="panel-kicker" style="margin-bottom: 10px;">EM vs. Union Both-Gold@3 Coverage (n = 300)</div>
+              <div class="bar-list" style="gap: 10px;">
+                <div class="bar-row" style="grid-template-columns: 168px 1fr 62px;">
+                  <div class="bar-label small">Direct LLM</div>
+                  <div class="bar-track" style="height: 20px;"><div class="bar-fill" style="--target-w: 25.3%;"></div></div>
+                  <div class="bar-val small">17.7%</div>
+                </div>
+                <div class="bar-row" style="grid-template-columns: 168px 1fr 62px;">
+                  <div class="bar-label small">Search-R1 (1-cap)</div>
+                  <div class="bar-track" style="height: 20px;"><div class="bar-fill terra" style="--target-w: 33.3%;"></div></div>
+                  <div class="bar-val small" style="color: var(--terra);">23.3%</div>
+                </div>
+                <div class="bar-row" style="grid-template-columns: 168px 1fr 62px;">
+                  <div class="bar-label small">Single-turn RAG</div>
+                  <div class="bar-track" style="height: 20px;"><div class="bar-fill slate-mid" style="--target-w: 53.3%;"></div></div>
+                  <div class="bar-val small">37.3%</div>
+                </div>
+                <div class="bar-row" style="grid-template-columns: 168px 1fr 62px;">
+                  <div class="bar-label small"><strong>Search-R1 (4-cap)</strong></div>
+                  <div class="bar-track" style="height: 20px;"><div class="bar-fill sage" style="--target-w: 64.3%;"></div></div>
+                  <div class="bar-val small" style="color: var(--sage);">45.0%</div>
+                </div>
+              </div>
+              <p class="small muted" style="margin-top: 10px;">
+                Bridge (n=254): RAG <code>0.331</code> → 4-cap <strong><code>0.413</code></strong> (+8.3 pp) · Comparison (n=46): <code>0.609</code> → <strong><code>0.652</code></strong>.
+              </p>
+            </div>
+
+            <div class="panel-sage" style="padding: 16px 20px; display:flex; flex-direction:column; justify-content:center; gap: 10px;">
+              <div class="panel-kicker" style="color: var(--sage); margin: 0;">Smoking-Gun Diagnosis (Paper Menu #23)</div>
+              <p style="font-size: 17.5px; line-height: 1.42;">
+                <strong>1. Not stronger synthesis:</strong> Given both gold docs, EM is <strong>identical</strong> — RAG <strong>58.1%</strong> (n=124) vs. Search-R1 <strong>58.2%</strong> (n=196).
+              </p>
+              <p style="font-size: 17.5px; line-height: 1.42;">
+                <strong>2. Not 1-shot expansion:</strong> Capping at 1 search <em>loses</em> <strong>−14.0 pp</strong> (Turn 1 targets only hop 1).
+              </p>
+              <p style="font-size: 17.5px; line-height: 1.42;">
+                <strong>3. Pure multi-hop discovery:</strong> <strong>74%</strong> run ≥2 searches; Turn 2+ finds a new gold doc on <strong>123/300</strong> questions, lifting Both-Gold@3 <strong>41.3% → 65.3%</strong>.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">reproduce.ipynb &amp; reproduce_summary.json · hotpot_qa/distractor (300q, seed 42, pooled BM25, bootstrap 95% CI, paired test)</span>
+          <span class="pagenum">10 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Our independent HotpotQA 300-question 4-arm ablation gives a razor-sharp answer to Paper Menu #23 ("reasoning or query expansion?"): (1) Retrieval-conditioned EM given both gold docs is identical—58.1% for RAG vs 58.2% for Search-R1—so gains do NOT come from better answer synthesis. (2) Capping Search-R1 at 1 search drops EM by -14.0 pp vs RAG (0.233 vs 0.373), because its Turn-1 query deliberately targets only hop 1—so it is NOT single-shot query expansion either. (3) Allowing 4 turns lifts EM to 0.450 (+0.077, p=0.0011), triggers ≥2 searches on 74% of questions, discovers new gold passages on Turn 2+ for 123 questions, and jumps Both-Gold@3 from 41.3% to 65.3%.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 11: EVALUATION (OURS) — IR 2 SHARED TESTBED [ANIM 7: CI]   -->
+      <!-- ================================================================ -->
+      <section class="slide anim-ci" data-slide="11">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">03 · Evaluation · IR 2 Shared Testbed</span>
+            <span class="badge-req">2,029 Queries · Zero-Shot Transfer</span>
+          </div>
+          <h2 class="slide-title">IR 2 Shared Testbed: Zero-Shot Transfer to BEIR Ranking</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 18px;">
+          <!-- Booktabs Official Results Table -->
+          <table class="booktabs">
+            <thead>
+              <tr>
+                <th style="width: 19%;">Dataset (Queries)</th>
+                <th class="num">Search-R1 nDCG@10</th>
+                <th class="num">BM25</th>
+                <th class="num">Δ vs BM25 [95% CI]</th>
+                <th class="num">p-value</th>
+                <th class="num">Recall@100 (Δ)</th>
+                <th class="num">BGE-small</th>
+                <th class="num">Avg Search</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>SciFact</strong> (300)</td>
+                <td class="num">0.677</td>
+                <td class="num">0.676</td>
+                <td class="num ns-val">+0.001 [−0.003, +0.006]</td>
+                <td class="num ns-val">0.586</td>
+                <td class="num">0.928 <span class="sig-pos">(+0.010)</span></td>
+                <td class="num muted">0.710</td>
+                <td class="num">0.64</td>
+              </tr>
+              <tr>
+                <td><strong>NFCorpus</strong> (323)</td>
+                <td class="num">0.323</td>
+                <td class="num">0.321</td>
+                <td class="num ns-val">+0.002 [−0.004, +0.009]</td>
+                <td class="num ns-val">0.473</td>
+                <td class="num">0.254 <span class="sig-pos">(+0.008)</span></td>
+                <td class="num muted">0.340</td>
+                <td class="num">1.33</td>
+              </tr>
+              <tr class="row-neg">
+                <td><strong>ArguAna</strong> (1,406)</td>
+                <td class="num"><strong>0.440</strong></td>
+                <td class="num">0.516</td>
+                <td class="num sig-neg">−0.075 [−0.091, −0.060]</td>
+                <td class="num sig-neg">&lt; 0.001</td>
+                <td class="num">0.959 <span class="sig-neg">(−0.011)</span></td>
+                <td class="num muted">0.606</td>
+                <td class="num">1.59</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <!-- Bottom: SVG Forest / CI Error Bar Plot + Takeaway -->
+          <div class="grid-2-wide-left" style="gap: 24px; align-items: stretch;">
+            <div class="panel" style="padding: 16px 22px;">
+              <div class="panel-kicker" style="margin-bottom: 6px;">Δ nDCG@10 vs. BM25 with Bootstrap 95% Confidence Intervals</div>
+              <svg viewBox="0 0 640 185" width="100%" height="185" role="img" aria-label="Delta nDCG@10 with 95% CI">
+                <!-- Scale: x from -0.10 to +0.03 mapped to 130..600 -> 1 unit = 3615.38px; x(0) = 130 + 0.10*3615.38 = 491.5 -->
+                <!-- Grid lines -->
+                <line x1="130" y1="18" x2="130" y2="148" stroke="#e4dfd6" stroke-width="1" />
+                <line x1="250.5" y1="18" x2="250.5" y2="148" stroke="#e4dfd6" stroke-width="1" />
+                <line x1="371" y1="18" x2="371" y2="148" stroke="#e4dfd6" stroke-width="1" />
+                <line x1="491.5" y1="14" x2="491.5" y2="152" stroke="#1e2328" stroke-width="1.8" stroke-dasharray="4 3" />
+                <line x1="564" y1="18" x2="564" y2="148" stroke="#e4dfd6" stroke-width="1" />
+
+                <!-- Axis labels -->
+                <text x="130" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#727a82">-0.10</text>
+                <text x="250.5" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#727a82">-0.067</text>
+                <text x="371" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#727a82">-0.033</text>
+                <text x="491.5" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" fill="#1e2328">0.000 (BM25)</text>
+                <text x="564" y="170" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#727a82">+0.02</text>
+
+                <!-- Row 1: SciFact: delta +0.0013 (496.2), CI [-0.0033 (479.6), +0.0058 (512.5)] -->
+                <text x="114" y="47" text-anchor="end" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#1e2328">SciFact</text>
+                <g class="ci-bar-anim" style="--zero-x: 491.5px;">
+                  <line x1="479.6" y1="42" x2="512.5" y2="42" stroke="#3d5a6c" stroke-width="3.5" />
+                  <line x1="479.6" y1="35" x2="479.6" y2="49" stroke="#3d5a6c" stroke-width="2" />
+                  <line x1="512.5" y1="35" x2="512.5" y2="49" stroke="#3d5a6c" stroke-width="2" />
+                  <circle cx="496.2" cy="42" r="6" fill="#3d5a6c" />
+                  <text x="522" y="46" font-family="JetBrains Mono, monospace" font-size="13" fill="#4c555e">+0.001 (n.s.)</text>
+                </g>
+
+                <!-- Row 2: NFCorpus: delta +0.0024 (500.2), CI [-0.0039 (477.4), +0.0089 (523.7)] -->
+                <text x="114" y="92" text-anchor="end" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#1e2328">NFCorpus</text>
+                <g class="ci-bar-anim" style="--zero-x: 491.5px;">
+                  <line x1="477.4" y1="87" x2="523.7" y2="87" stroke="#496e55" stroke-width="3.5" />
+                  <line x1="477.4" y1="80" x2="477.4" y2="94" stroke="#496e55" stroke-width="2" />
+                  <line x1="523.7" y1="80" x2="523.7" y2="94" stroke="#496e55" stroke-width="2" />
+                  <circle cx="500.2" cy="87" r="6" fill="#496e55" />
+                  <text x="533" y="91" font-family="JetBrains Mono, monospace" font-size="13" fill="#4c555e">+0.002 (n.s.)</text>
+                </g>
+
+                <!-- Row 3: ArguAna: delta -0.0755 (218.5), CI [-0.0915 (160.7), -0.0597 (275.7)] -->
+                <text x="114" y="137" text-anchor="end" font-family="Inter, sans-serif" font-size="15" font-weight="600" fill="#a45a49">ArguAna</text>
+                <g class="ci-bar-anim" style="--zero-x: 491.5px;">
+                  <rect x="218.5" y="124" width="273" height="16" fill="#f5e9e6" rx="2" />
+                  <line x1="160.7" y1="132" x2="275.7" y2="132" stroke="#a45a49" stroke-width="3.8" />
+                  <line x1="160.7" y1="125" x2="160.7" y2="139" stroke="#a45a49" stroke-width="2.2" />
+                  <line x1="275.7" y1="125" x2="275.7" y2="139" stroke="#a45a49" stroke-width="2.2" />
+                  <circle cx="218.5" cy="132" r="6.5" fill="#a45a49" />
+                  <text x="286" y="136" font-family="JetBrains Mono, monospace" font-size="13" font-weight="700" fill="#a45a49">-0.075 (p = 5.4e-20)</text>
+                </g>
+              </svg>
+            </div>
+
+            <div class="panel-terra" style="display:flex; flex-direction:column; justify-content:center; gap: 12px;">
+              <div class="panel-kicker" style="color: var(--terra); margin: 0;">Zero-Shot Transfer Verdict</div>
+              <ul class="clean-list terra-dots" style="gap: 10px;">
+                <li class="small"><strong>SciFact &amp; NFCorpus:</strong> nDCG@10 statistically flat vs. BM25, with modest <strong>Recall@100</strong> lifts (<code>+0.010</code>, <code>+0.008</code>).</li>
+                <li class="small"><strong>ArguAna:</strong> highly significant collapse (<strong>−0.075</strong>, <code>p = 5.36e-20</code>).</li>
+                <li class="small"><strong>vs. BGE-small:</strong> single-shot dense retrieval wins all 3 datasets at millisecond latency.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">pairs/23-search-r1/results.json · Bold denotes p &lt; 0.05 and 95% CI excluding 0 (per IR 2 RESULTS.md convention)</span>
+          <span class="pagenum">11 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Full official IR 2 Shared Testbed results across 2,029 queries. SciFact (+0.001, p=0.586) and NFCorpus (+0.002, p=0.473) are statistical ties on nDCG@10 with slight Recall@100 lifts (+0.010 and +0.008). ArguAna drops sharply by -0.075 (p=5.36e-20). Across all three datasets, single-shot BGE-small beats our multi-turn 3B RL agent at a fraction of the latency.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 12: ERROR ANALYSIS — BEHAVIORAL BREAKDOWN                  -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="12">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">04 · Error Analysis</span>
+            <span class="badge-req">Per-Query Diagnostics</span>
+          </div>
+          <h2 class="slide-title">Behavioral Breakdown: Silence, Synonyms &amp; ArguAna Collapse</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2" style="height: 100%;">
+            <!-- Left: Search activity & Win/Tie/Loss -->
+            <div class="panel panel-top" style="gap: 16px;">
+              <div>
+                <div class="panel-kicker">Per-Query Win / Tie / Loss vs. BM25</div>
+                <div style="display:flex; gap:14px; font-size: 13.5px; color: var(--ink-2); margin-top:4px;">
+                  <span><strong style="color:var(--sage);">■</strong> Win</span>
+                  <span><strong style="color:#9e988c;">■</strong> Tie</span>
+                  <span><strong style="color:var(--terra);">■</strong> Loss</span>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap: 14px;">
+                <div>
+                  <div class="wtl-row">
+                    <div style="font-weight:600; font-size:16px;">SciFact</div>
+                    <div class="wtl-track">
+                      <div class="wtl-seg wtl-win" style="width: 8%;">24</div>
+                      <div class="wtl-seg wtl-tie" style="width: 71%;">213 ties</div>
+                      <div class="wtl-seg wtl-loss" style="width: 21%;">63</div>
+                    </div>
+                    <div class="mono small muted" style="text-align:right;"><strong>48%</strong> 0-search</div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="wtl-row">
+                    <div style="font-weight:600; font-size:16px;">NFCorpus</div>
+                    <div class="wtl-track">
+                      <div class="wtl-seg wtl-win" style="width: 34.7%;">112</div>
+                      <div class="wtl-seg wtl-tie" style="width: 35.3%;">114</div>
+                      <div class="wtl-seg wtl-loss" style="width: 30%;">97</div>
+                    </div>
+                    <div class="mono small muted" style="text-align:right;"><strong>27%</strong> 0-search</div>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="wtl-row">
+                    <div style="font-weight:600; font-size:16px; color:var(--terra);">ArguAna</div>
+                    <div class="wtl-track">
+                      <div class="wtl-seg wtl-win" style="width: 21.3%;">299</div>
+                      <div class="wtl-seg wtl-tie" style="width: 34.3%;">483</div>
+                      <div class="wtl-seg wtl-loss" style="width: 44.4%;">624 losses</div>
+                    </div>
+                    <div class="mono small" style="text-align:right; color:var(--terra);"><strong>10%</strong> 0-search</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel-linen" style="padding: 14px 18px; margin-top: auto;">
+                <ul class="clean-list taupe-dots" style="gap: 8px;">
+                  <li class="small"><strong>SciFact silence:</strong> 145/300 queries emit 0 valid searches (+ 155 duplicate calls) → 71% exact ties with BM25.</li>
+                  <li class="small"><strong>ArguAna budget exhaustion:</strong> <strong>419 / 1,406 (30%)</strong> hit the 4-step cap without emitting <code>&lt;answer&gt;</code>.</li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Right: Qualitative micro-contrast (NFCorpus vs ArguAna) -->
+            <div style="display:flex; flex-direction:column; gap: 18px;">
+              <div class="panel-sage" style="flex: 1; display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="tag-pill tag-sage">NFCorpus Win · PLAIN-977</span>
+                  <strong class="mono" style="color: var(--sage);">Rank 15 → 3 (+0.235)</strong>
+                </div>
+                <p class="small"><strong>Original lay query:</strong> <code>"crib death"</code></p>
+                <p class="small"><strong>Search-R1 Turn 2:</strong> <code>"sudden unexplained infant death syndrome"</code></p>
+                <p class="small muted">Clinical synonym expansion bridges the lay-to-biomedical lexical gap where verbatim BM25 misses.</p>
+              </div>
+
+              <div class="panel-terra" style="flex: 1; display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="tag-pill tag-terra">ArguAna Collapse · economy-pro03a</span>
+                  <strong class="mono" style="color: var(--terra);">Rank 1 → 28 (−1.000)</strong>
+                </div>
+                <p class="small"><strong>Original query:</strong> Full multi-sentence debate paragraph on state income distribution.</p>
+                <p class="small"><strong>Search-R1 Turn 1:</strong> <code>"diminishing marginal utility of wealth definition"</code></p>
+                <p class="small muted">Compressing a rich argument into a 6-word Wikipedia lookup destroys the lexical overlap needed to retrieve its counter-argument.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">pairs/23-search-r1/error_analysis.md · SciFact case traces reserved for Live Demo (Slide 15)</span>
+          <span class="pagenum">12 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Explain the mechanism behind the testbed numbers using error_analysis.md. On SciFact, 48% 0-search causes 213 exact ties. On NFCorpus, Search-R1 actively rewrites lay terms into clinical terminology (e.g. "crib death" to "sudden unexplained infant death syndrome", Rank 15 to 3). On ArguAna, 30% exhaust the 4-step budget and compressing long debate paragraphs into short factoid definitions destroys lexical matching (Rank 1 to 28). SciFact cases are intentionally saved for the Live Demo so there is zero repetition.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 13: WHAT DID NOT WORK (MANDATORY COURSE SLIDE)             -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="13">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">04 · Critical Assessment</span>
+            <span class="badge-req">Required · Honest Failures</span>
+          </div>
+          <h2 class="slide-title">What Did Not Work: Empirical Failures &amp; Open Limitations</h2>
+        </header>
+
+        <div class="slide-body">
+          <div class="grid-2x2">
+            <div class="panel-terra" style="display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+              <div class="panel-kicker" style="color: var(--terra); margin: 0;">01 · Objective Mismatch</div>
+              <div class="panel-title" style="margin: 0; font-size: 21px;">QA Exact Match ≠ Top-10 Ranking</div>
+              <p class="small">
+                EM rewards gathering <em>just enough</em> evidence to answer. Broad follow-up queries pollute Top-10 rankings even when the final QA answer stays correct (demonstrated live on <code>scifact/1344</code>).
+              </p>
+            </div>
+
+            <div class="panel-terra" style="display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+              <div class="panel-kicker" style="color: var(--terra); margin: 0;">02 · Query-Shape Collapse</div>
+              <div class="panel-title" style="margin: 0; font-size: 21px;">Long-Document Queries Break (−0.075)</div>
+              <p class="small">
+                Trained strictly on short Wikipedia factoid QA (NQ + HotpotQA), the policy shrinks multi-sentence ArguAna debates into 5-word lookups—causing 624 losses and <code>p = 5.4e-20</code>.
+              </p>
+            </div>
+
+            <div class="panel-taupe" style="display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+              <div class="panel-kicker" style="color: var(--taupe); margin: 0;">03 · Policy &amp; Training Fragility</div>
+              <div class="panel-title" style="margin: 0; font-size: 21px;">Checkpoint Collapse, Silence &amp; Duplicates</div>
+              <p class="small">
+                Official <code>Base v0.2</code> copied queries verbatim (<code>5/15</code> valid). Even <code>3B-Instruct</code> skips search on <strong>48%</strong> of SciFact, emits <strong>155</strong> duplicate queries, and GRPO suffers reward collapse in the paper.
+              </p>
+            </div>
+
+            <div class="panel-taupe" style="display:flex; flex-direction:column; justify-content:center; gap: 8px;">
+              <div class="panel-kicker" style="color: var(--taupe); margin: 0;">04 · Latency &amp; Compute Asymmetry</div>
+              <div class="panel-title" style="margin: 0; font-size: 21px;">Seconds vs. Milliseconds</div>
+              <p class="small">
+                Multi-turn 3B decoding takes <strong>~5.4 s / query</strong> (HotpotQA 4-cap) vs. milliseconds for BM25 or BGE—hard to justify on ad-hoc IR where nDCG@10 does not beat BGE.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Combines our empirical findings (protocol diagnosis, HotpotQA, IR 2 testbed) with Jin et al. (2025), Section 5.1 &amp; Conclusion</span>
+          <span class="pagenum">13 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Mandatory "what did not work" slide—be completely honest and evidence-backed: (1) Objective mismatch between EM and Top-10 ranking precision; (2) Destructive compression on ArguAna long arguments (-0.075, p=5.4e-20); (3) Protocol fragility (Base v0.2 5/15), 48% search silence & 155 duplicate calls on SciFact, plus GRPO collapse in the paper; (4) ~5.4s/query decoding latency vs milliseconds for BM25/BGE.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 14: KEY TAKEAWAYS                                          -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="14">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">05 · Conclusion</span>
+            <span class="badge-req">Synthesis</span>
+          </div>
+          <h2 class="slide-title">Key Takeaways: Reward Alignment Decides Transfer</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 22px;">
+          <div class="grid-2" style="gap: 24px;">
+            <div class="panel-sage panel-top" style="gap: 12px;">
+              <div class="panel-kicker" style="color: var(--sage);">What Experiments Support</div>
+              <ul class="clean-list sage-dots" style="gap: 11px;">
+                <li><strong>Learned multi-hop discovery works:</strong> +0.077 EM (<code>p=0.0011</code>) on HotpotQA by lifting Both-Gold@3 from <code>41.3% → 65.3%</code>.</li>
+                <li><strong>Token masking is essential:</strong> removing gradient &amp; KL on retrieved passages stabilizes RL (+0.088 EM on 7B).</li>
+                <li><strong>Modest candidate recall gain:</strong> Recall@100 nudges up on SciFact (+0.010) and NFCorpus (+0.008).</li>
+              </ul>
+            </div>
+
+            <div class="panel-terra panel-top" style="gap: 12px;">
+              <div class="panel-kicker" style="color: var(--terra);">What Remains Unsolved / Failed</div>
+              <ul class="clean-list terra-dots" style="gap: 11px;">
+                <li><strong>Zero-shot ad-hoc ranking:</strong> flat vs. BM25 on short queries, behind BGE on all three BEIR benchmarks.</li>
+                <li><strong>Argument &amp; long-query IR:</strong> collapses by −0.075 on ArguAna due to factoid compression bias.</li>
+                <li><strong>Cost-aware stopping:</strong> no latency or ranking reward to balance multi-turn compute against quality.</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="panel-slate" style="padding: 22px 28px; text-align: center;">
+            <p style="font-family: var(--serif); font-size: 24px; font-weight: 600; line-height: 1.38; color: var(--ink);">
+              “Search-R1 proves search behavior can be learned as an RL policy—but <span style="color: var(--slate);">reward alignment decides where it transfers</span>: Exact-Match rewards win multi-hop QA; ad-hoc IR still needs ranking- and cost-aware rewards.”
+            </p>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">Jin et al. (COLM 2025) + Independent Reproduction &amp; IR 2 Testbed Evaluation (Pair 23)</span>
+          <span class="pagenum">14 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Concise synthesis: Search-R1 is a clean bridge from static RAG toward agentic search—outcome RL + retrieved token masking clearly works for multi-hop QA evidence discovery, as our HotpotQA 4-arm ablation proved. However, reward alignment determines where that policy transfers: ad-hoc IR ranking still needs ranking-aware and latency-aware rewards.
+        </template>
+      </section>
+
+      <!-- ================================================================ -->
+      <!-- SLIDE 15: LIVE DEMO BRIDGE (SINGLE PLACE FOR HERO & FAILURE)     -->
+      <!-- ================================================================ -->
+      <section class="slide" data-slide="15">
+        <header class="slide-header">
+          <div class="eyebrow-row">
+            <span class="eyebrow">05 · Live Demo</span>
+            <span class="badge-req">10 Minutes · Local Laptop · Zero Cloud</span>
+          </div>
+          <h2 class="slide-title">Live Demo: 6 Systems Side by Side on 3 SciFact Queries</h2>
+        </header>
+
+        <div class="slide-body" style="gap: 18px;">
+          <!-- 6-system bar -->
+          <div class="panel-linen" style="padding: 11px 18px; display:flex; align-items:center; justify-content:space-between; gap: 12px;">
+            <span style="font-size: 16px; white-space: nowrap;"><strong>Local UI (<code>127.0.0.1:8000</code>):</strong> Pre-indexed SciFact (5,183 docs) + full trace</span>
+            <div style="display:flex; gap: 7px; flex-wrap: nowrap;">
+              <span class="tag-pill tag-taupe">BM25</span>
+              <span class="tag-pill tag-taupe">MiniLM</span>
+              <span class="tag-pill tag-taupe">BGE</span>
+              <span class="tag-pill tag-taupe">RRF</span>
+              <span class="tag-pill tag-taupe">BM25+CE</span>
+              <span class="tag-pill tag-slate">Search-R1</span>
+            </div>
+          </div>
+
+          <!-- 3-Query Protocol Cards (Hero, Failure, Wildcard) -->
+          <div class="grid-3" style="flex: 1;">
+            <div class="panel-sage panel-top" style="gap: 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag-pill tag-sage">1 · Hero Query</span>
+                <span class="mono small" style="color: var(--sage); font-weight: 700;">scifact / 1266</span>
+              </div>
+              <div style="font-family: var(--serif); font-size: 27px; font-weight: 700; color: var(--sage);">
+                Rank 2 → 1 <span class="mono" style="font-size: 17px;">(1.000, +0.369)</span>
+              </div>
+              <p class="small">
+                <strong>2-turn medical refinement:</strong> Turn 1 retrieves placental weight &amp; breast cancer; Turn 2 explicitly splits <em>premenopausal vs. postmenopausal</em> risk—beating BM25 (<code>0.631</code>), MiniLM (<code>0.387</code>), BGE (<code>0.631</code>), and CE (<code>0.356</code>).
+              </p>
+              <p class="small muted" style="margin-top: auto; border-top: 1px solid #c3d8c9; padding-top: 8px;">
+                <strong>Backup Hero (<code>1395</code>):</strong> Noise stripping rescues gold doc <strong>Rank 69 → 10 (+59 ranks)</strong>.
+              </p>
+            </div>
+
+            <div class="panel-terra panel-top" style="gap: 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span class="tag-pill tag-terra">2 · Failure Query</span>
+                <span class="mono small" style="color: var(--terra); font-weight: 700;">scifact / 1344</span>
+              </div>
+              <div style="font-family: var(--serif); font-size: 27px; font-weight: 700; color: var(--terra);">
+                Rank 2 → 7 <span class="mono" style="font-size: 17px;">(0.333, −0.298)</span>
+              </div>
+              <p class="small">
+                <strong>Query drift in action:</strong> BM25, MiniLM, BGE &amp; RRF all score <code>0.631</code> (Rank 2). Search-R1 Turn 2 drifts to generic <code>"p53 and aging"</code>, flooding RRF with generic aging papers.
+              </p>
+              <p class="small" style="margin-top: auto; border-top: 1px solid #e0c3bc; padding-top: 8px; color: var(--terra);">
+                <strong>Key irony:</strong> Still outputs the right QA answer (<code>"Yes"</code>)—proving QA EM ≠ Top-10 ranking!
+              </p>
+            </div>
+
+            <div class="panel-slate panel-top" style="gap: 10px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap: 8px;">
+                <span class="tag-pill tag-slate">3 · Wildcard</span>
+                <span class="mono small" style="color: var(--slate); font-weight: 700; white-space: nowrap;">Live Free Text</span>
+              </div>
+              <div style="font-family: var(--serif); font-size: 27px; font-weight: 700; color: var(--slate);">
+                Live On-Device Run
+              </div>
+              <p class="small">
+                Discussants or audience propose any scientific/biomedical query on the spot:
+              </p>
+              <ul class="clean-list" style="gap: 7px;">
+                <li class="small">All 5 baselines render in milliseconds.</li>
+                <li class="small">Search-R1 runs live on the local checkpoint &amp; displays its real trace.</li>
+                <li class="small">Metrics transparently marked <code>N/A / unjudged</code>.</li>
+              </ul>
+              <p class="small muted" style="margin-top: auto; border-top: 1px solid #c3d4dd; padding-top: 8px;">
+                <strong>Pre-computed backup:</strong> <code>scifact/1132</code> (Rank 6 → 3, <code>+0.088</code>).
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span class="cite">pairs/23-search-r1/demo.md · Switch now to http://127.0.0.1:8000/ (2-min fallback video ready)</span>
+          <span class="pagenum">15 / 15</span>
+        </footer>
+
+        <template class="notes">
+          Single dedicated slide introducing our 3 SciFact demo queries right before switching to the live browser at http://127.0.0.1:8000/: Hero #1 (scifact/1266, Rank 2 to 1, 1.000, backup 1395 +59 ranks), Failure (scifact/1344, Turn-2 drift to "p53 and aging", Rank 2 to 7 while still answering "Yes"), and Live Audience Wildcard (5 baselines instant, Search-R1 live on laptop, N/A / unjudged). Switch to browser now!
+        </template>
+      </section>
+    </main>
+  </div>
+
+  <!-- Speaker Notes Drawer (toggle with 'N') -->
+  <aside id="notes-panel" aria-label="Speaker notes" aria-hidden="true">
+    <h3>Speaker Notes (Press N to hide)</h3>
+    <p id="notes-copy"></p>
+  </aside>
+
+  <!-- Floating Presentation Controls -->
+  <nav id="controls" aria-label="Presentation controls">
+    <button id="btn-prev" type="button" title="Previous (←)">←</button>
+    <span id="counter">01 / 15</span>
+    <button id="btn-next" type="button" title="Next (→ / Space)">→</button>
+    <button id="btn-notes" type="button" title="Speaker notes (N)">N</button>
+    <button id="btn-overview" type="button" title="Overview grid (O)">O</button>
+    <button id="btn-full" type="button" title="Fullscreen (F)">⛶</button>
+  </nav>
+
+  <script>
+    (() => {
+      const deck = document.getElementById('deck');
+      const slides = [...document.querySelectorAll('.slide')];
+      const progress = document.getElementById('progress-bar');
+      const counter = document.getElementById('counter');
+      const notesPanel = document.getElementById('notes-panel');
+      const notesCopy = document.getElementById('notes-copy');
+      const maskStatusLabel = document.getElementById('mask-status-label');
+
+      let current = 0;
+      const stepState = new Map(slides.map((_, i) => [i, 0]));
+
+      // Fit fixed 1280x720 stage cleanly into any viewport
+      function fitStage() {
+        if (document.body.classList.contains('overview-mode')) {
+          deck.style.transform = 'none';
+          return;
+        }
+        const pad = 20;
+        const scale = Math.min(
+          (window.innerWidth - pad) / 1280,
+          (window.innerHeight - pad) / 720
+        );
+        deck.style.transform = `scale(${Math.max(0.25, scale)})`;
+      }
+
+      function maxStepsFor(index) {
+        const s = slides[index];
+        const steps = s.querySelectorAll('[data-step]');
+        if (steps.length) return steps.length;
+        const cycles = s.querySelectorAll('[data-cycle]');
+        if (cycles.length) return cycles.length - 1; // cycle 1 starts active
+        if (s.hasAttribute('data-mask-on')) return 1;
+        return 0;
+      }
+
+      function applyStepVisuals(index) {
+        const s = slides[index];
+        const st = stepState.get(index) || 0;
+
+        // Progressive reveal ([data-step])
+        const steps = [...s.querySelectorAll('[data-step]')];
+        if (steps.length) {
+          steps.forEach((el, idx) => {
+            el.classList.toggle('is-visible', idx < st);
+          });
+        }
+
+        // Slide 5 cycle highlight ([data-cycle])
+        const cycles = [...s.querySelectorAll('[data-cycle]')];
+        if (cycles.length) {
+          const activeIdx = Math.min(st, cycles.length - 1);
+          cycles.forEach((el, idx) => {
+            el.classList.toggle('is-current', idx === activeIdx);
+          });
+        }
+
+        // Slide 7 token masking toggle
+        if (s.hasAttribute('data-mask-on')) {
+          const masked = st >= 1;
+          s.setAttribute('data-mask-on', masked ? 'true' : 'false');
+          if (maskStatusLabel) {
+            maskStatusLabel.innerHTML = masked
+              ? 'Mask active: retrieved tokens set to I(y<sub>t</sub>) = 0 ✓'
+              : 'Unmasked view → press → to mask I(y<sub>t</sub>) = 0';
+          }
+        }
+      }
+
+      function render() {
+        slides.forEach((s, i) => {
+          s.classList.toggle('active', i === current);
+          applyStepVisuals(i);
+        });
+        const total = slides.length;
+        counter.textContent = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+        progress.style.width = `${((current + 1) / total) * 100}%`;
+
+        const tpl = slides[current].querySelector('template.notes');
+        notesCopy.textContent = tpl ? tpl.textContent.trim().replace(/\s+/g, ' ') : '';
+      }
+
+      function next() {
+        if (document.body.classList.contains('overview-mode')) return;
+        const maxSt = maxStepsFor(current);
+        const st = stepState.get(current) || 0;
+        if (st < maxSt) {
+          stepState.set(current, st + 1);
+          applyStepVisuals(current);
+          return;
+        }
+        if (current < slides.length - 1) {
+          current += 1;
+          render();
+        }
+      }
+
+      function prev() {
+        if (document.body.classList.contains('overview-mode')) return;
+        const st = stepState.get(current) || 0;
+        if (st > 0) {
+          stepState.set(current, st - 1);
+          applyStepVisuals(current);
+          return;
+        }
+        if (current > 0) {
+          current -= 1;
+          stepState.set(current, maxStepsFor(current));
+          render();
+        }
+      }
+
+      function goTo(idx) {
+        current = Math.max(0, Math.min(slides.length - 1, idx));
+        render();
+      }
+
+      function toggleOverview() {
+        document.body.classList.toggle('overview-mode');
+        fitStage();
+      }
+
+      function toggleNotes() {
+        const open = notesPanel.classList.toggle('open');
+        notesPanel.setAttribute('aria-hidden', open ? 'false' : 'true');
+      }
+
+      function toggleFullscreen() {
+        if (!document.fullscreenElement) {
+          document.documentElement.requestFullscreen?.();
+        } else {
+          document.exitFullscreen?.();
+        }
+      }
+
+      slides.forEach((s, idx) => {
+        s.addEventListener('click', () => {
+          if (document.body.classList.contains('overview-mode')) {
+            document.body.classList.remove('overview-mode');
+            goTo(idx);
+            fitStage();
+          }
+        });
+      });
+
+      document.getElementById('btn-next').addEventListener('click', next);
+      document.getElementById('btn-prev').addEventListener('click', prev);
+      document.getElementById('btn-notes').addEventListener('click', toggleNotes);
+      document.getElementById('btn-overview').addEventListener('click', toggleOverview);
+      document.getElementById('btn-full').addEventListener('click', toggleFullscreen);
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          e.preventDefault();
+          next();
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          e.preventDefault();
+          prev();
+        } else if (e.key === 'Home') {
+          e.preventDefault();
+          goTo(0);
+        } else if (e.key === 'End') {
+          e.preventDefault();
+          goTo(slides.length - 1);
+        } else if (e.key === 'n' || e.key === 'N') {
+          toggleNotes();
+        } else if (e.key === 'o' || e.key === 'O') {
+          toggleOverview();
+        } else if (e.key === 'f' || e.key === 'F') {
+          toggleFullscreen();
+        } else if (e.key === 'Escape' && document.body.classList.contains('overview-mode')) {
+          toggleOverview();
+        }
+      });
+
+      let touchStartX = null;
+      window.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      window.addEventListener('touchend', (e) => {
+        if (touchStartX === null) return;
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        touchStartX = null;
+        if (Math.abs(dx) > 45) (dx < 0 ? next : prev)();
+      }, { passive: true });
+
+      window.addEventListener('resize', fitStage);
+      fitStage();
+      render();
+    })();
+  </script>
+</body>
+</html>
